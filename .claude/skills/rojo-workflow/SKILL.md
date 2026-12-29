@@ -102,8 +102,11 @@ Never edit files inside `Packages/`, `ServerPackages/` or `DevPackages/`; they a
   project, and the file name matches the table above. Reconnect the plugin.
 - **Extra instance in Studio** inside a `$path` folder: Rojo deletes it on sync. Move
   Studio-made content to an unmapped location and save the place.
-- **Rename did not apply**: stop the `rojo` processes, run `bash scripts/dev.sh --background`
-  to start the server again, and reconnect in Studio.
+- **Rename did not apply**: check the served checkout with
+  `bash scripts/dev.sh --background --require-checkout`. A missing or stale owner
+  record cannot identify the checkout. Coordinate with whoever is using that server
+  before running `bash scripts/dev.sh --background --take-over`, then reconnect in Studio.
+  Leave unrelated listeners alone. See [Rojo across checkouts](../../../README.md#rojo-across-checkouts).
 - **Very wrong state**: `rojo build default.project.json -o build.rbxl` and open the fresh
   place to compare.
 
