@@ -1,4 +1,4 @@
-# Roblox game template
+# Roblox AI Baseplate
 
 Before designing or tuning a game, read the matching [design principles](principles/README.md).
 Record new research and playtest lessons there with their evidence.

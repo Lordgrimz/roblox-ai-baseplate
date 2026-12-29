@@ -1,4 +1,4 @@
-# Reviewing the Roblox game template
+# Reviewing Roblox AI Baseplate
 
 This template runs a Roblox shop where players spend saved coins on inventory items.
 

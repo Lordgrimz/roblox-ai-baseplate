@@ -1,31 +1,41 @@
-# Roblox Game Template: Rojo, Luau, Wally, React-Lua and ProfileStore
+# Roblox AI Baseplate
 
-[![CI](https://github.com/Lordgrimz/roblox-game-template/actions/workflows/ci.yml/badge.svg)](https://github.com/Lordgrimz/roblox-game-template/actions/workflows/ci.yml)
+[![CI](https://github.com/Lordgrimz/roblox-ai-baseplate/actions/workflows/ci.yml/badge.svg)](https://github.com/Lordgrimz/roblox-ai-baseplate/actions/workflows/ci.yml)
 [![License: MIT-0](https://img.shields.io/badge/license-MIT--0-blue.svg)](LICENSE)
 
-A Roblox game starter template for developers who want their code in git, their editor in VS Code and their checks in CI. It uses the community-standard Roblox toolchain:
+A Roblox game template for building with **Claude Code and Codex**. Start with a working shop, edit strict Luau in VS Code, and have your agent playtest changes in Roblox Studio.
 
-- **Rojo** syncs files from this repo into Roblox Studio, so the place file holds no code of its own.
-- **Luau** in strict mode, type-checked by **luau-lsp**, formatted by **StyLua**, linted by **Selene**.
-- **Wally** is the package manager. `wally.toml` is your `package.json`, `wally.lock` is your lockfile, and `Packages/` is your `node_modules`. There is no npm, because the game runs Luau, not Node. Wally is what Roblox game templates and most Luau libraries use.
-- **Rokit** pins the tool versions per repo, like `.nvmrc` but for every CLI. The pins are in `rokit.toml`.
-- **React-Lua** for UI, **ProfileStore** for saved player data, **Jest-Lua** for tests, and **GitHub Actions** CI.
+**[Use this template](https://github.com/Lordgrimz/roblox-ai-baseplate/generate)** · [Setup](#first-time-setup) · [Agent skills](AGENTS.md) · [Design principles](principles/README.md)
 
-It ships one working feature end to end: a shop with server-side purchase validation, saved coins (ProfileStore), and React-Lua UI. The server code follows Roblox's security guidance: every remote argument is validated, purchases are rate-limited, and the client never decides prices or balances.
+## Try it in Studio
 
-**Ready for AI coding agents.** [AGENTS.md](AGENTS.md) lists the project skills for Claude Code, Codex and Cursor. They cover server authority, remote validation, data migrations, React-Lua UI, Robux purchases, specs and Studio playtests. Use [game-planning](.claude/skills/game-planning/SKILL.md) to define a first playable test, [roblox-map](.claude/skills/roblox-map/SKILL.md) to check routes and spawns and [blender-assets](.claude/skills/blender-assets/SKILL.md) to build props, preview textures or create VFX flipbooks.
+After [setup](#first-time-setup), connect [Studio MCP](AGENTS.md#optional-let-the-agent-see-and-drive-studio-roblox-studio-mcp-server) and give your agent this first task on Windows.
+
+> Use the verify skill to buy the Party Hat twice. Show me what the player sees and how many coins the server deducted.
+
+You start with 100 coins. The first purchase leaves 75. The second shows “You already own that.” and leaves the balance at 75. Studio uses a temporary profile, so you can repeat the test without touching live saves.
+
+## What you can build on
+
+| Task | Included |
+|---|---|
+| Plan a first playable version | [Game planning](.claude/skills/game-planning/SKILL.md), [map reviews](.claude/skills/roblox-map/SKILL.md), [Blender assets](.claude/skills/blender-assets/SKILL.md) and [sound design](.claude/skills/game-sounds/SKILL.md) |
+| Build a feature | React-Lua UI, ProfileStore saves and a server that validates requests, limits purchase attempts and decides prices |
+| Verify behavior | [Studio playtests](.agents/skills/verify/SKILL.md), Jest-Lua specs and an [offline check](.agents/skills/shop-purchases/SKILL.md) covering 16,272 pairs of shop requests |
+| Work from Git | Rojo syncs code into Studio, Rokit pins tool versions and Wally installs packages |
+| Check changes | StyLua formats code, Selene lints it, luau-lsp checks types and GitHub Actions runs CI |
 
 Coming from web development? [docs/web-dev-mental-model.md](docs/web-dev-mental-model.md) maps Laravel, Nest, React and databases to their Roblox equivalents.
 
 ## Use this template
 
-Click **Use this template** at the top of this page, or with the GitHub CLI:
+Click **Use this template** at the top of this page or run the GitHub CLI command below.
 
 ```sh
-gh repo create my-game --template Lordgrimz/roblox-game-template --private --clone
+gh repo create my-game --template Lordgrimz/roblox-ai-baseplate --private --clone
 ```
 
-Then give the game its own name: change `"name"` in `default.project.json`. Rojo identifies a project by that name, so two games that share it look like the same project to Rojo. Then follow [First-time setup](#first-time-setup).
+Give your game a unique Rojo project name in `default.project.json` and use the same name with a `-tests` suffix in `test.project.json`. Set the private package name in `wally.toml` to your own `owner/my-game`. [First-time setup](#first-time-setup) refreshes `wally.lock`.
 
 ## First-time setup
 

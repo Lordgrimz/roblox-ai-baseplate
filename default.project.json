@@ -1,5 +1,5 @@
 {
-	"name": "roblox-game-template",
+	"name": "roblox-ai-baseplate",
 	"globIgnorePaths": ["**/*.spec.luau", "**/jest.config.luau"],
 	"tree": {
 		"$className": "DataModel",
