@@ -1,6 +1,7 @@
 # Roblox AI Baseplate
 
-Before designing or tuning a game, read the matching [design principles](principles/README.md).
+Before designing or tuning a game, read the relevant sections of [GAME.md](GAME.md)
+and the matching [design principles](principles/README.md).
 Record new research and playtest lessons there with their evidence.
 
 ## Setup and checks
@@ -89,6 +90,7 @@ Use a trusted environment because Blender MCP runs Python without safeguards.
 
 | Skill | Use when |
 |---|---|
+| `game-identity` | defining a game's theme, writing its brief or adapting an existing game to a new theme |
 | `game-planning` | planning a game, mode or major feature, choosing a first playable test or resuming a staged build |
 | `game-sounds` | designing, mixing or debugging game audio, including late, missing or repetitive effects |
 | `verify` | checking the sample shop buttons, purchase messages and coin balance in Studio |

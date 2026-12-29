@@ -227,6 +227,13 @@ The same pattern as a service: create `src/client/Controllers/FooController.luau
 
 ## Design and verification
 
+Describe your game in [GAME.md](GAME.md). Claude Code and Codex share the
+[game-identity skill](.agents/skills/game-identity/SKILL.md). Try this prompt.
+
+> Use game-identity to update GAME.md for a cozy island postal game on phones.
+> Players sail between islands and deliver letters. Keep the shop code unchanged.
+> Suggest how a player could find the first mailbox with sound off.
+
 Start from the [design principles](principles/README.md) for animation, audio, interface,
 onboarding, progression, purchases and map readability. The [sound guide](.claude/skills/game-sounds/SKILL.md)
 covers playback timing, mixing and diagnosis.
