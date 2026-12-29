@@ -151,6 +151,23 @@ The first time a session connects, Rojo asks you to confirm only if Studio diffe
 
 Rojo only syncs the folders listed in `default.project.json`. Anything else in the place is untouched. To run the dev loop yourself: `./scripts/dev.ps1` or `bash scripts/dev.sh`.
 
+### Rojo across checkouts
+
+VS Code and Claude Code use the same launcher. On Windows, PowerShell delegates to Git Bash.
+The launcher records the checkout path and live session ID under
+`~/.cache/rojo-serve/<project>-<port>` and serializes startup with a per-port lock.
+The default port is 34872. A matching project name alone cannot identify a checkout.
+
+- Run `bash scripts/dev.sh --background --require-checkout` before relying on a sync.
+  It starts an idle port or confirms this checkout. A different or unknown checkout
+  triggers a warning and a nonzero exit with this flag.
+- Coordinate with the other user before `bash scripts/dev.sh --background --take-over`.
+  It replaces only a confirmed Rojo listener for this project. Click **Connect** in
+  Studio's Rojo widget afterward. On macOS or Linux this requires `lsof`.
+- To run independently, set `ROJO_PORT` to a free port and connect Studio to that port.
+  Use the same `ROJO_OWNER_DIR` across launchers sharing a port. Leave it unset normally.
+  If startup reports a stale lock, check for active launchers before removing that lock.
+
 ## Folder map
 
 | Folder | Ends up in | Runs on | Web analogy |
@@ -197,6 +214,24 @@ The same pattern as a service: create `src/client/Controllers/FooController.luau
 3. On the client, get the remote from `Remotes` and call it.
 
 `AGENTS.md` has the full checklist.
+
+## Design and verification
+
+Start from the [design principles](principles/README.md) for animation, audio, interface,
+onboarding, progression, purchases and map readability. The [sound guide](.claude/skills/game-sounds/SKILL.md)
+covers playback timing, mixing and diagnosis.
+
+The sample shop has two complementary checks, available to Claude Code and Codex.
+
+- [verify](.agents/skills/verify/SKILL.md) launches a disposable local place in Studio and
+  checks real button clicks against client messages and the server's coin balance.
+- [shop-purchases](.agents/skills/shop-purchases/SKILL.md) runs the server purchase function
+  offline with standalone Lune 0.11.2. Run `lune run .agents/skills/shop-purchases/check.luau`
+  from the root. It checks all starting inventories and purchase pairs within its documented bounds.
+
+When replacing the sample shop, update the [feature map](.agents/skills/verify/features/README.md)
+and purchase expectations to describe your game. The shared instructions live in
+`.agents/skills/`. The matching Claude skills point there.
 
 ## Tests (Jest-Lua)
 

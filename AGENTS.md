@@ -1,5 +1,8 @@
 # Roblox game template
 
+Before designing or tuning a game, read the matching [design principles](principles/README.md).
+Record new research and playtest lessons there with their evidence.
+
 ## Setup and checks
 
 Run `scripts/setup.ps1` or `bash scripts/setup.sh` from the root. Rerun setup after
@@ -28,9 +31,10 @@ Jest discovery, service and remote examples, packages and asset export.
 VS Code runs `scripts/dev.*` on open and Claude Code runs `bash scripts/dev.sh --background`
 at SessionStart. They rerun setup for missing packages or a changed `wally.lock` and reinstall
 the Studio plugin when Rojo changes. Do not start another server.
-Check `curl -s 127.0.0.1:34872/api/rojo` and
-the Rojo plugin connection in Studio before troubleshooting a missing change. If a restart
-is needed, stop only this project's server, rerun the script and reconnect in Studio.
+Check the launcher output and Studio's Rojo connection. `curl -s 127.0.0.1:34872/api/rojo`
+shows a listener, but only a matching session and path identify the checkout.
+Use `bash scripts/dev.sh --background --require-checkout` to confirm it.
+Coordinate any switch first. See [Rojo across checkouts](README.md#rojo-across-checkouts).
 
 Git holds code and anything Rojo maps (`src/`, project files, configs). Studio (the published
 place on Roblox) holds the world: terrain, parts, meshes, lighting, sounds, imported assets.
@@ -86,6 +90,9 @@ Use a trusted environment because Blender MCP runs Python without safeguards.
 | Skill | Use when |
 |---|---|
 | `game-planning` | planning a game, mode or major feature, choosing a first playable test or resuming a staged build |
+| `game-sounds` | designing, mixing or debugging game audio, including late, missing or repetitive effects |
+| `verify` | checking the sample shop buttons, purchase messages and coin balance in Studio |
+| `shop-purchases` | checking price deductions, ownership, refusals and retries offline |
 | `luau-style` | writing or reviewing any `.luau` file; type errors; JS habits that break in Luau |
 | `remote-security` | adding or changing a RemoteEvent/RemoteFunction, a purchase, a reward, anything a client can trigger |
 | `player-data` | touching `DataService`, ProfileStore, the data template, saving, migrations |
