@@ -268,6 +268,19 @@ from December 2026 expose `list_roblox_skills` and `get_roblox_skill` `{"skill_n
 - `rbx-network-simulator`: add latency, jitter and packet loss to a playtest and measure delay.
 - `rbx-device-simulator-lua`: switch the Device Simulator to phone and tablet sizes to check UI.
 
+## Close temporary Studio windows
+
+Before launching Studio, record existing windows. For each local place you open, record
+the full path and Studio ID. On Windows also record the process ID and start time.
+Leave existing windows alone. After testing or capturing screenshots, even on failure,
+stop your playtest and close the temporary window unless the user wants it left open.
+
+Check that the ID disappears from `list_roblox_studios` and the process exits. Returning
+to the start page can leave Studio running. On Windows, `CloseMainWindow()` requests a
+close. Wait for exit and check again. Only end a stuck disposable process after confirming
+its path, process ID and start time still match and there are no user edits. Preserve
+unsaved work and report any window you cannot safely close. Never stop Studio by name.
+
 ## Checklist
 
 - [ ] Proof picked: spec for pure logic, playtest for behaviour, both when a feature has both
@@ -276,5 +289,6 @@ from December 2026 expose `list_roblox_skills` and `get_roblox_skill` `{"skill_n
 - [ ] Studio ran the latest code (Rojo connected and checked, or a fresh `rojo build`)
 - [ ] Playtest read real state (attributes, CFrames, text), polled for it, and acted as a player
 - [ ] Console has no errors from `src/`
-- [ ] Play stopped; Studio is back in `Edit`. For several players, `EndTest` closed every test window
+- [ ] Play stopped and Studio returned to `Edit`. For several players, `EndTest` closed every test window
+- [ ] Temporary Studio processes exited and existing windows stayed open
 - [ ] Report names what was exercised, how, and what Studio could not test

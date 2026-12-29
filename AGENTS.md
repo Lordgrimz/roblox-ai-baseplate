@@ -1,59 +1,9 @@
-# AGENTS.md
+# Roblox game template
 
-Operating manual for any agent (Claude Code, Codex, Cursor) and any human working in this repo.
+## Setup and checks
 
-## Stack
-
-A Roblox game written in Luau and kept in git. Rojo maps the `src/` folders into the Roblox
-DataModel (the game's instance tree) and live-syncs them into Studio. Rokit pins the tool
-versions (`rokit.toml`). Wally installs packages (`wally.toml`). StyLua formats, selene lints,
-luau-lsp type-checks. UI is React-Lua. Player data is ProfileStore. Tests are Jest-Lua and run
-inside Roblox. There is no game framework: a small loader starts services and controllers.
-
-## Folder map
-
-| Path | Runs on | Lands in the DataModel as |
-|---|---|---|
-| `src/server/` | server only | `ServerScriptService.Server` (Script, from `init.server.luau`) |
-| `src/server/Services/` | server only | one ModuleScript per `XService` |
-| `src/client/` | each player's device | `StarterPlayer.StarterPlayerScripts.Client` (LocalScript, from `init.client.luau`) |
-| `src/client/Controllers/` | client | one ModuleScript per `XController` |
-| `src/client/UI/` | client | React-Lua components |
-| `src/shared/` | both | `ReplicatedStorage.Shared` (clients can read every byte) |
-| `Packages/` | both | `ReplicatedStorage.Packages` (Wally, shared realm) |
-| `ServerPackages/` | server only | `ServerStorage.ServerPackages` (Wally, server realm) |
-| `DevPackages/` | tests only | `ReplicatedStorage.DevPackages` (in `test.project.json` only) |
-| `tests/` | tests only | `ServerScriptService.TestRunner` (runs Jest) |
-
-Key shared modules: `Remotes.luau` (the one list of remote names), `Loader.luau` (the
-Init/Start loader), `Shop.luau` (pure shop logic, tested by `Shop.spec.luau`). Server-only
-constants such as rate limits live in `src/server/Config.luau`, where clients cannot read them.
-`*.spec.luau` files are excluded from the game build.
-
-## Commands (run from the repo root)
-
-```
-scripts/setup.ps1   (or: bash scripts/setup.sh)  # rokit install, wally install, sourcemap, package types, API types
-bash scripts/check.sh --fix                          # format, then sourcemap + lint + typecheck (all of the below)
-rojo sourcemap test.project.json -o sourcemap.json   # after adding/moving/renaming files
-stylua --check src tests                             # format check (drop --check to fix)
-selene src tests                                     # lint
-luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions=@roblox=globalTypes.d.luau --settings=.vscode/settings.json --base-luaurc=.luaurc --ignore="Packages/**" --ignore="ServerPackages/**" --ignore="DevPackages/**" --ignore="**/_Index/**" src tests
-rojo build default.project.json -o build.rbxl        # build a place file
-python scripts/test-cloud.py                         # run the specs on a Roblox server (needs ROBLOX_* env vars; --dry-run sends nothing)
-bash scripts/dev.sh --background                     # setup if needed, Studio plugin, rojo serve (runs on its own, see below)
-blender -b --factory-startup --python-exit-code 1 --python blender/example_crate.py  # build a 3D asset headless (optional, see below)
-python scripts/sculta-to-fbx.py blender/example_sculta_crate.sculta  # Sculta script (studs) to checked FBX + PNG in blender/out/ (optional, see below)
-python scripts/upload-asset.py blender/out/<asset>.fbx --name "<Name>"  # upload an FBX as a Model (needs ROBLOX_* env vars; --dry-run sends nothing)
-```
-
-- `rojo serve` starts on its own. When the folder opens, VS Code runs `scripts/dev.*`
-  (`.vscode/tasks.json`). When a Claude Code session starts, the SessionStart hook runs
-  `bash scripts/dev.sh --background`. The script is idempotent: it reruns setup when
-  packages are missing or `wally.lock` changed, reinstalls the Rojo Studio plugin when the
-  Rojo version changes, and serves on `127.0.0.1:34872` unless this project is already
-  served. Do not start a second `rojo serve`. To restart it, stop the `rojo` processes and
-  run the script again.
+Run `scripts/setup.ps1` or `bash scripts/setup.sh` from the root. Rerun setup after
+changing luau-lsp so the Roblox API definitions match the pinned version.
 
 - On a new machine, setup stops with `has not been marked as trusted`: your shell cannot answer
   Rokit's trust prompt. Ask the user to approve the `rokit trust` command in README's
@@ -61,90 +11,26 @@ python scripts/upload-asset.py blender/out/<asset>.fbx --name "<Name>"  # upload
   `rokit add` hint. To set up from scratch, follow "With an AI agent" in README's
   First-time setup.
 
-- The sourcemap is built from `test.project.json`, a superset of the game tree that also
-  covers specs, `tests/` and `DevPackages/`. The editor's luau-lsp uses the same tree.
-- `globalTypes.d.luau` (Roblox API types, gitignored) is downloaded by the setup script:
-  `globalTypes.None.d.luau` (game-script permissions, as in the editor) from the luau-lsp
-  version pinned in `rokit.toml`. Re-run setup after bumping luau-lsp.
-- `.vscode/settings.json` turns on `luau-lsp.diagnostics.strictDatamodelTypes`, so values from
-  `game:GetService(...)`, `game` and `workspace` are type-checked (luau-lsp's default is `any`).
-  CI reads the same file through `--settings`.
 - luau-lsp is pinned at 1.70.1 on the old type solver. The next release defaults `analyze` to
   the new solver, which this code does not pass yet. Do not bump it as a drive-by change.
-- `.github/workflows/ci.yml` runs format, lint, typecheck and build on every push. Its
-  `cloud-tests` job runs the specs on Roblox when the repo has the `ROBLOX_API_KEY`,
-  `ROBLOX_UNIVERSE_ID` and `ROBLOX_TEST_PLACE_ID` secrets, and skips otherwise. Its
-  `fresh-setup` job runs README's first-time setup on clean Windows, macOS and Linux runners.
 
-Tests: `rojo build test.project.json -o test.rbxl`, open `test.rbxl` in Studio, press Run.
-The TestRunner script prints Jest results to the Output window. Without Studio,
-`python scripts/test-cloud.py` runs the same runner (`tests/JestRunner.luau`) on a Roblox server.
-A spec goes next to the module it tests: `src/shared/` for shared modules, `src/server/` for
-server-only ones (never move a server module to shared to test it). The runner searches
-`ReplicatedStorage.Shared` and `ServerScriptService.Server`; each has a `jest.config.luau`.
+Run `bash scripts/check.sh --fix` before finishing. Claude Code's Stop hook adds
+`--hook` for changes to `src/` or `tests/`. Exercise behavior in Studio or run a
+spec for pure logic following the `testing` skill. Record existing Studio windows
+before launching a test and verify that only your temporary windows close afterward.
+Keep server-only specs next to the server code so testing doesn't expose it to clients.
 
-Before you call a change done: `bash scripts/check.sh --fix` passes, and the change was
-exercised in Studio (or by a spec, for pure logic). The `testing` skill shows how, including
-driving a playtest through the Studio MCP server. In Claude Code, a Stop hook
-(`.claude/settings.json`) runs that script when you finish a turn that changed `src/` or
-`tests/` and hands you any failure to fix.
-
-## Hard rules
-
-1. **The server is the authority.** The client sends intent ("buy item X"), never results
-   ("I now have 500 coins"). Prices, damage, cooldowns and rewards come from server code.
-2. **Validate every remote argument** on the server with `t`, cap its size, and rate-limit
-   per player. Never call `RemoteFunction:InvokeClient`. See `remote-security`.
-3. **Every file starts with `--!strict`.** Do not silence errors with `:: any` unless the
-   value really is dynamic (a `require` of a runtime instance, for example). Comment why.
-4. **Use `task.*`**: `task.wait`, `task.spawn`, `task.defer`, `task.delay`. Never `wait`,
-   `spawn` or `delay`.
-5. **Clean up with Trove.** Every connection, instance or thread with a lifetime goes into a
-   Trove that is cleaned when the owner (player, round, UI) goes away.
-6. **`Init` never yields.** No `WaitForChild`, no DataStore calls, no `task.wait` in `Init`.
-   Put that in `Start`.
-7. **Instance requires only**: `require(ReplicatedStorage.Shared.Shop)`, not string paths.
-8. **Never commit** `Packages/`, `ServerPackages/`, `DevPackages/`, `sourcemap.json` or
-   built `.rbxl` files. They are generated.
-9. **Regenerate the sourcemap** after adding, moving or renaming any file, or luau-lsp
-   will not resolve the new require.
-10. **Nothing secret in `src/shared/` or `Packages/`.** Clients download all of it.
-
-## How to add things
-
-**A service** (server): create `src/server/Services/FooService.luau` returning a table with
-optional `Init(self)` and `Start(self)`. The loader finds it; no registration. Other
-services may be called from `Start`, because every `Init` has run by then.
-
-```lua
---!strict
-local FooService = {}
-
-function FooService:Init()
-	-- build state; do not yield
-end
-
-function FooService:Start()
-	-- connect events, start loops
-end
-
-return FooService
-```
-
-**A controller** (client): same shape in `src/client/Controllers/FooController.luau`.
-
-**A remote**: add the name to `src/shared/Remotes.luau` (the type and the list). The server
-creates it at startup; the client gets it through the same module. Write the server handler
-in the owning service with validation and a rate limit before any logic.
-
-**A package**: add it to the right section of `wally.toml` (`[dependencies]` for shared,
-`[server-dependencies]` for server-only, `[dev-dependencies]` for tests), then run
-`wally install` and the setup script (it regenerates the sourcemap and package types). Require it
-from `ReplicatedStorage.Packages.Name` or `ServerStorage.ServerPackages.Name`.
-
-**UI**: a component in `src/client/UI/`, mounted by `UIController`. See `react-lua-ui`.
+See the [developer reference](docs/developer-reference.md) for commands, type checking,
+Jest discovery, service and remote examples, packages and asset export.
 
 ## Studio versus git
+
+VS Code runs `scripts/dev.*` on open and Claude Code runs `bash scripts/dev.sh --background`
+at SessionStart. They rerun setup for missing packages or a changed `wally.lock` and reinstall
+the Studio plugin when Rojo changes. Do not start another server.
+Check `curl -s 127.0.0.1:34872/api/rojo` and
+the Rojo plugin connection in Studio before troubleshooting a missing change. If a restart
+is needed, stop only this project's server, rerun the script and reconnect in Studio.
 
 Git holds code and anything Rojo maps (`src/`, project files, configs). Studio (the published
 place on Roblox) holds the world: terrain, parts, meshes, lighting, sounds, imported assets.
@@ -158,29 +44,24 @@ Edit scripts on disk, never in Studio. Studio edits to synced scripts are overwr
 
 ## Optional: let the agent see and drive Studio (Roblox Studio MCP server)
 
-Roblox Studio ships a built-in MCP server (docs: https://create.roblox.com/docs/studio/mcp).
-It lets an agent read the open place, run Luau, start a playtest and read the Output. Opt in:
+Follow [Studio setup](docs/developer-reference.md#optional-let-the-agent-see-and-drive-studio-roblox-studio-mcp-server).
+Connect only trusted clients because they can change the place. Load matching Roblox
+guides alongside the project skills. Use this repo's layout and conventions.
 
-1. In Studio: open Assistant, click `...`, choose Manage MCP Servers, turn on
-   "Enable Studio as MCP server".
-2. Connect Claude Code, either with Studio's Quick connect (Assistant Settings, MCP Servers)
-   or on Windows with:
-   `claude mcp add roblox-studio -- cmd.exe /c %LOCALAPPDATA%\Roblox\mcp.bat`
-   (macOS command: `/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP`).
-3. Restart Studio and Claude Code.
+## Hard rules
 
-It can modify the open place, so connect only clients you trust. This repo ships no `.mcp.json`.
-The older `Roblox/studio-rust-mcp-server` repo was archived in April 2026; do not use it.
-
-When the MCP server is connected, still make code changes on disk. Use Studio tools to inspect
-the place, playtest and read logs.
-
-The server also serves Roblox's official skills: 14 in December 2026, including `rbx-unit-test`,
-`rbx-debug`, `rbx-perf-profiling`, `rbx-network-simulator`, `rbx-device-simulator-lua`,
-`rbx-instrument-analytics`, `rbx-configs-experimentation` and `rbx-open-cloud-usage`. List them
-with `list_roblox_skills` and load one with `get_roblox_skill` (Roblox's docs call the tool
-`skill`). Where one overlaps a skill below, follow both, and this repo's skill wins on layout and
-conventions.
+1. Clients send intent. The server decides outcomes, prices, damage, cooldowns and rewards.
+2. Validate every remote argument on the server with `t`, cap its size and rate-limit per player.
+   Do not call `RemoteFunction:InvokeClient`. See `remote-security`.
+3. Start every Luau file with `--!strict`. Reserve `:: any` for genuinely dynamic values and explain why.
+4. Use `task.wait`, `task.spawn`, `task.defer` and `task.delay`. Do not use legacy `wait`, `spawn` or `delay`.
+5. Put scoped connections, instances and threads in a Trove and clean it when the owner goes away.
+6. Keep `Init` synchronous. Put yielding calls such as `WaitForChild`, DataStore operations and `task.wait` in `Start`.
+7. Require instances only, without string paths.
+8. Keep generated `Packages/`, `ServerPackages/`, `DevPackages/`, `sourcemap.json` and built `.rbxl` files out of commits.
+9. After adding, moving or renaming any file, run `rojo sourcemap test.project.json -o sourcemap.json`
+   so luau-lsp resolves new requires.
+10. Keep secrets out of `src/shared/` and `Packages/` because clients download both.
 
 ## Optional: prototype solid props with Sculta
 
@@ -192,49 +73,10 @@ When combining Sculta and Blender or revising a finished asset, read the
 [shared workflow](.claude/skills/blender-assets/references/sculta-workflow.md).
 Keep parametric geometry and Blender finishing in separate source files.
 
-Sculta 0.4.6 has no direct FBX export. Convert a Sculta script with
-`python scripts/sculta-to-fbx.py blender/<asset>.sculta [--name <name>]`. Write the script in
-studs (1 unit = 1 stud, Z up, base at `z0=0` so the pivot sits under the prop) and never call
-`unit()` or `units()`. It runs Sculta's strict multi-part GLB export (`--scene`)
-to a temp folder, imports it in headless Blender (`blender/sculta_import.py`), fails if a named
-part or material is lost, merges split coincident vertices only in meshes with open edges, and
-fails unless every mesh is watertight with positive volume and at most 20,000 triangles. It writes
-`blender/out/<name>.fbx` and `.png` after both files are ready. Check for exit code 0
-before using them. A failed conversion can leave an older pair in place. Each named part
-becomes a MeshPart. Sculta omits `_helpers`. It finds Sculta and Blender with
-`--sculta`/`SCULTA` and `--blender`/`BLENDER`, then PATH (npm `.cmd` shims work). `load()` paths
-in the script must be absolute. Look at the PNG before calling the asset done.
-
-## Optional: build 3D assets with headless Blender
-
-Blender runs with no window (`blender -b`), so an agent can build meshes, modular map and room
-pieces, and VFX sprite sheets from Python scripts. Scripts live in `blender/`; their FBX and PNG
-outputs go to `blender/out/` (gitignored). `blender/roblox_assets.py` holds Roblox's scale, export
-settings and 20,000-triangle check, and renders a preview to look at. Bring an FBX into Studio with
-File > Import 3D. Blender must be installed and on PATH; it is not a Rokit tool. See `blender-assets`.
-
-Blender's own MCP server (Blender Lab, https://www.blender.org/lab/mcp-server/) is a further opt-in,
-for working in a Blender window the user has open: scene summaries, viewport screenshots, and a
-search over Blender's Python API and manual. It has an add-on (Blender 5.1+) and a server process:
-
-1. Clone https://projects.blender.org/lab/blender_mcp. Build and install the add-on:
-   `blender -c extension build --source-dir addon/blender_mcp_addon --output-dir .` then
-   `blender -c extension install-file -r user_default -e mcp-1.0.0.zip`. Its bridge listens on
-   `localhost:9876` and starts with Blender unless Auto Start is turned off in its preferences.
-2. Install the server in its own virtual environment: `python -m venv <dir>` then
-   `<dir>/Scripts/python -m pip install <clone>/mcp` (`bin/` instead of `Scripts/` on macOS and Linux).
-3. Connect it, with `BLENDER_PATH` set to the Blender executable for its background-mode tools:
-   `claude mcp add --scope user blender -e BLENDER_PATH=<blender> -- <dir>/Scripts/blender-mcp`
-   and for Codex `codex mcp add blender --env BLENDER_PATH=<blender> -- <dir>/Scripts/blender-mcp`.
-
-On Windows its `*_for_cli` tools (background Blender) time out: the Blender child inherits the
-server's stdin pipe and blocks on it at startup. Until that is fixed upstream, add
-`stdin=subprocess.DEVNULL,` to the `subprocess.run` call in the installed
-`blmcp/tools_helpers/blender_cli.py` (checked with blender-mcp 1.0.2 and Blender 5.3).
-
-It runs model-written Python inside Blender with no guards (Blender's docs advise a VM or a machine
-without sensitive data). This repo ships no `.mcp.json` for it. Asset build scripts still go in
-`blender/`.
+Check that Sculta conversion exits successfully before using the output. Old files can
+survive failure. Inspect the preview before delivery. For Blender setup and the Windows
+workaround see the [asset reference](docs/developer-reference.md#optional-build-3d-assets-with-headless-blender).
+Use a trusted environment because Blender MCP runs Python without safeguards.
 
 ## Skills (`.claude/skills/`)
 
