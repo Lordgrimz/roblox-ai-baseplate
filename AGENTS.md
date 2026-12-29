@@ -50,9 +50,12 @@ guides alongside the project skills. Use this repo's layout and conventions.
 
 ## Hard rules
 
+Leave Claude settings, hooks and `scripts/check.sh` protected so a session cannot disable its own checks.
+
 1. Clients send intent. The server decides outcomes, prices, damage, cooldowns and rewards.
 2. Validate every remote argument on the server with `t`, cap its size and rate-limit per player.
-   Do not call `RemoteFunction:InvokeClient`. See `remote-security`.
+   Do not call `RemoteFunction:InvokeClient` because a client can leave the server waiting forever.
+   See `remote-security`.
 3. Start every Luau file with `--!strict`. Reserve `:: any` for genuinely dynamic values and explain why.
 4. Use `task.wait`, `task.spawn`, `task.defer` and `task.delay`. Do not use legacy `wait`, `spawn` or `delay`.
 5. Put scoped connections, instances and threads in a Trove and clean it when the owner goes away.
