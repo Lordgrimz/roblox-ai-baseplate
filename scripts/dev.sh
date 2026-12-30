@@ -147,20 +147,51 @@ stop_server() {
 }
 
 # Keep the probe, launch and owner write together across checkouts on this port.
-acquire_lock() {
-	mkdir -p "$owner_dir" || return 1
-	for _ in $(seq 120); do
-		mkdir "$lock_dir" 2>/dev/null && return 0
-		sleep 0.25
+# A forced exit can skip the EXIT trap. Give older launchers (which left an
+# empty directory) and the foreground recorder time to finish before recovery.
+lock_marker="$lock_dir/launcher-$$"
+recover_lock() {
+	local marker pid
+	[[ -d "$lock_dir" && ! -L "$lock_dir" ]] || return 1
+	[[ -n "$(find "$lock_dir" -maxdepth 0 -type d -mmin +10 -print 2>/dev/null)" ]] || return 1
+	for marker in "$lock_dir"/launcher-*; do
+		[[ -f "$marker" && ! -L "$marker" ]] || continue
+		pid="${marker##*-}"
+		[[ "$marker" == "$lock_dir/launcher-$pid" && "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+		kill -0 "$pid" 2>/dev/null && return 1
+		rm -f "$marker" || return 1
 	done
-	echo "Could not acquire Rojo's startup lock: $lock_dir" >&2
-	echo "If an interrupted launch left the lock behind, remove it after checking no dev launcher is starting Rojo." >&2
-	return 1
+	# Never remove unexpected contents or a new launcher's marker.
+	rmdir "$lock_dir" 2>/dev/null
 }
 
 release_lock() {
-	rm -f "$lock_dir/owner"
-	rmdir "$lock_dir"
+	rm -f "$lock_marker"
+	rmdir "$lock_dir" 2>/dev/null
+}
+
+acquire_lock() {
+	local deadline=$((SECONDS + 30))
+	mkdir -p "$owner_dir" || return 1
+	if ! mkdir "$lock_dir" 2>/dev/null; then
+		recover_lock || :
+		until mkdir "$lock_dir" 2>/dev/null; do
+			# Claude waits for --background before accepting the first prompt.
+			if (( (background && !take_over && !require_checkout) || SECONDS >= deadline )); then
+				echo "Rojo startup is busy on port $port. Cannot confirm this checkout. Retry after the other launcher finishes." >&2
+				return 1
+			fi
+			sleep 0.25
+		done
+	fi
+	# Two recoveries can race between mkdir and writing the marker.
+	( set -C; : >"$lock_marker" ) || return 1
+	set -- "$lock_dir"/launcher-*
+	if [[ $# != 1 || "$1" != "$lock_marker" ]]; then
+		release_lock
+		echo "Another launcher is starting Rojo on port $port." >&2
+		return 1
+	fi
 }
 
 acquire_lock || exit 1
@@ -196,8 +227,8 @@ record_when_ready() {
 		[ -z "$launched" ] || kill -0 "$launched" 2>/dev/null || return 1
 		if ready_session="$(rojo_session)"; then
 			[ -z "$launched" ] || kill -0 "$launched" 2>/dev/null || return 1
-			printf '%s\n%s\n' "$here" "$ready_session" >"$lock_dir/owner" &&
-				mv -f "$lock_dir/owner" "$owner_file"
+			printf '%s\n%s\n' "$here" "$ready_session" >"$lock_marker" &&
+				mv -f "$lock_marker" "$owner_file"
 			return
 		fi
 		sleep 0.25
